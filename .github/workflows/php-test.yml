@@ -32,5 +32,4 @@ jobs:
       - name: Run PHPUnit
         run: vendor/bin/phpunit --configuration phpunit.xml
         env:
-          API_KEY: ${{ secrets.API_KEY }}
-          TEST_API_URL: ${{ vars.TEST_API_URL }}
+          OMDB_ API_KEY: ${{ secrets.OMDB_API_KEY }}
