@@ -1,4 +1,6 @@
 {
+    "name": "kelompok/rest-client",
+    "description": "Simple REST Client application for public API",
     "require-dev": {
         "phpunit/phpunit": "*"
     }
