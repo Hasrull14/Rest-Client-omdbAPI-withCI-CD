@@ -12,6 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    environment: Testing
 
     env:
       API_KEY: ${{ secrets.API_KEY }}
