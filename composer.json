@@ -1,6 +1,7 @@
 {
     "name": "kelompok/rest-client",
     "description": "Simple REST Client application for public API",
+    "license": "MIT",
     "require-dev": {
         "phpunit/phpunit": "*"
     }
