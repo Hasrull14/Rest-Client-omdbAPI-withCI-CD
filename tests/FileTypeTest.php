@@ -103,7 +103,10 @@ class FileTypeTest extends TestCase
     {
         $url = getenv('TEST_API_URL');
 
-        $this->assertNotEmpty($url, 'TEST_API_URL belum diatur');
+        $this->assertNotEmpty(
+            $url,
+            'TEST_API_URL belum diatur'
+        );
 
         $context = stream_context_create([
             'http' => [
@@ -115,19 +118,21 @@ class FileTypeTest extends TestCase
 
         $response = file_get_contents($url, false, $context);
 
-        global $http_response_header;
-
         $this->httpStatus = 0;
 
-        if (!empty($http_response_header)) {
-            foreach ($http_response_header as $header) {
-                if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $matches)) {
-                    $this->httpStatus = (int) $matches[1];
-                }
+        // Baca header yang dibuat oleh file_get_contents
+        $headers = $http_response_header ?? [];
+
+        foreach ($headers as $header) {
+            if (preg_match('/^HTTP\/\S+\s+(\d+)/', $header, $matches)) {
+                $this->httpStatus = (int) $matches[1];
             }
         }
 
-        $this->assertNotFalse($response, 'Request API gagal');
+        $this->assertNotFalse(
+            $response,
+            'Request API gagal'
+        );
 
         return $response;
     }
