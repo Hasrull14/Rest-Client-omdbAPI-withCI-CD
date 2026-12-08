@@ -1,67 +1,56 @@
+
 <?php
+
+// Mengambil konfigurasi aplikasi
 $config = require __DIR__ . '/config.php';
 
 $apiKey = $config['api_key'];
-$baseUrl = $config['base_url'];
 
-$movies = [];
+// Memanggil helper OMDb
+require_once __DIR__ . '/includes/api.php';
+
+// Mengambil keyword dari URL
+$query = trim($_GET['q'] ?? 'batman');
+
+// Mencegah query kosong
+if ($query === '') {
+    $query = 'batman';
+}
+
+// Request data film
+$data = fetchMovies(
+    $apiKey,
+    $query
+);
+
+// Menyiapkan data untuk ditampilkan
+$movies = $data['Search'] ?? [];
+
 $error = null;
-
-// Default collection untuk tampilan awal
-$defaultQuery = 'batman';
 
 if (empty($apiKey)) {
     $error = 'API Key OMDb belum dikonfigurasi.';
-} else {
-    $url = $baseUrl . '?' . http_build_query([
-        'apikey' => $apiKey,
-        's' => $defaultQuery,
-    ]);
-
-    $ch = curl_init();
-
-    curl_setopt_array($ch, [
-        CURLOPT_URL => $url,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 15,
-        CURLOPT_CONNECTTIMEOUT => 5,
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-
-    curl_close($ch);
-
-    if ($response === false) {
-        $error = 'Gagal menghubungi server OMDb.';
-    } elseif ($httpCode !== 200) {
-        $error = 'Server OMDb memberikan HTTP status ' . $httpCode;
-    } else {
-        $data = json_decode($response, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            $error = 'Response OMDb bukan JSON yang valid.';
-        } elseif (($data['Response'] ?? 'False') === 'True') {
-            $movies = $data['Search'] ?? [];
-        } else {
-            $error = $data['Error'] ?? 'Data film tidak ditemukan.';
-        }
-    }
+} elseif (($data['Response'] ?? 'False') !== 'True') {
+    $error = $data['Error'] ?? 'Data film tidak ditemukan.';
 }
 
-
-
 ?>
+
 
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
+    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Movie Explorer | OMDb</title>
+
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+>
 
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -230,6 +219,7 @@ if (empty($apiKey)) {
     </header>
 
     <main class="container pb-5">
+    <?php include __DIR__ . '/features/search.php'; ?>
 
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
