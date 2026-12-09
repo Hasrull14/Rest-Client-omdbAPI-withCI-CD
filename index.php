@@ -1,55 +1,88 @@
 <?php
+
+// defult 
+// $config = require __DIR__ . '/config.php';
+
+// $apiKey = $config['api_key'];
+// $baseUrl = $config['base_url'];
+
+// $movies = [];
+// $error = null;
+
+// // Default collection untuk tampilan awal
+// $defaultQuery = 'batman';
+
+// if (empty($apiKey)) {
+//     $error = 'API Key OMDb belum dikonfigurasi.';
+// } else {
+//     $url = $baseUrl . '?' . http_build_query([
+//         'apikey' => $apiKey,
+//         's' => $defaultQuery,
+//     ]);
+
+//     $ch = curl_init();
+
+//     curl_setopt_array($ch, [
+//         CURLOPT_URL => $url,
+//         CURLOPT_RETURNTRANSFER => true,
+//         CURLOPT_TIMEOUT => 15,
+//         CURLOPT_CONNECTTIMEOUT => 5,
+//     ]);
+
+//     $response = curl_exec($ch);
+//     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+//     $curlError = curl_error($ch);
+
+//     curl_close($ch);
+
+//     if ($response === false) {
+//         $error = 'Gagal menghubungi server OMDb.';
+//     } elseif ($httpCode !== 200) {
+//         $error = 'Server OMDb memberikan HTTP status ' . $httpCode;
+//     } else {
+//         $data = json_decode($response, true);
+
+//         if (json_last_error() !== JSON_ERROR_NONE) {
+//             $error = 'Response OMDb bukan JSON yang valid.';
+//         } elseif (($data['Response'] ?? 'False') === 'True') {
+//             $movies = $data['Search'] ?? [];
+//         } else {
+//             $error = $data['Error'] ?? 'Data film tidak ditemukan.';
+//         }
+//     }
+// }
+
+//integration ver
 $config = require __DIR__ . '/config.php';
 
+require_once __DIR__ . '/includes/api.php';
+
 $apiKey = $config['api_key'];
-$baseUrl = $config['base_url'];
 
-$movies = [];
-$error = null;
+$query = trim($_GET['q'] ?? 'batman');
 
-// Default collection untuk tampilan awal
-$defaultQuery = 'batman';
+$type = $_GET['type'] ?? '';
 
-if (empty($apiKey)) {
-    $error = 'API Key OMDb belum dikonfigurasi.';
-} else {
-    $url = $baseUrl . '?' . http_build_query([
-        'apikey' => $apiKey,
-        's' => $defaultQuery,
-    ]);
+$page = max(1, min(100, (int) ($_GET['page'] ?? 1)));
 
-    $ch = curl_init();
-
-    curl_setopt_array($ch, [
-        CURLOPT_URL => $url,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 15,
-        CURLOPT_CONNECTTIMEOUT => 5,
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-
-    curl_close($ch);
-
-    if ($response === false) {
-        $error = 'Gagal menghubungi server OMDb.';
-    } elseif ($httpCode !== 200) {
-        $error = 'Server OMDb memberikan HTTP status ' . $httpCode;
-    } else {
-        $data = json_decode($response, true);
-
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            $error = 'Response OMDb bukan JSON yang valid.';
-        } elseif (($data['Response'] ?? 'False') === 'True') {
-            $movies = $data['Search'] ?? [];
-        } else {
-            $error = $data['Error'] ?? 'Data film tidak ditemukan.';
-        }
-    }
+if (!in_array($type, ['', 'movie', 'series', 'episode'], true)) {
+    $type = '';
 }
 
+$data = fetchMovies(
+    $apiKey,
+    $query,
+    $type,
+    $page
+);
+
+$movies = $data['Search'] ?? [];
+
+$totalResults = (int) ($data['totalResults'] ?? 0);
+
+$error = ($data['Response'] ?? 'False') === 'False'
+    ? ($data['Error'] ?? 'Data tidak ditemukan')
+    : null;
 
 
 ?>
@@ -231,36 +264,37 @@ if (empty($apiKey)) {
 
     <main class="container pb-5">
 
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h2 class="section-title mb-1">Featured Collection</h2>
+        <div class="row align-items-end mb-4">
 
-                <p class="text-secondary small mb-0">
-                    Movie collection from OMDb
-                </p>
+            <div class="col-lg-8">
+
+                <?php include __DIR__ . '/features/search.php'; ?>
+
             </div>
 
-            <span class="badge rounded-pill text-bg-dark px-3 py-2">
-                <?= count($movies) ?> Movies
-            </span>
+            <div class="col-lg-4">
+
+                <?php include __DIR__ . '/features/filter.php'; ?>
+
+            </div>
+
         </div>
+
+        <h2 class="mb-4">
+            Movie Results
+        </h2>
 
         <?php if ($error): ?>
 
-            <div class="alert alert-danger">
-                <?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?>
-            </div>
-
-        <?php elseif (empty($movies)): ?>
-
-            <div class="empty-state text-center p-5">
-                <h4>No movies available</h4>
-                <p class="text-secondary mb-0">
-                    There are currently no movies to display.
-                </p>
+            <div class="alert alert-warning">
+                <?= htmlspecialchars($error) ?>
             </div>
 
         <?php else: ?>
+
+            <p class="text-secondary">
+                Found <?= $totalResults ?> results
+            </p>
 
             <div class="row g-4">
 
@@ -268,34 +302,21 @@ if (empty($apiKey)) {
 
                     <div class="col-6 col-md-4 col-lg-3">
 
-                        <article class="movie-card">
+                        <div class="movie-card">
 
                             <div class="poster-wrapper">
 
-                                <?php
-                                $poster = $movie['Poster'] ?? 'N/A';
-                                ?>
-
-                                <?php if ($poster !== 'N/A'): ?>
+                                <?php if (($movie['Poster'] ?? 'N/A') !== 'N/A'): ?>
 
                                     <img
-                                        src="<?= htmlspecialchars(
-                                                    $poster,
-                                                    ENT_QUOTES,
-                                                    'UTF-8'
-                                                ) ?>"
-                                        alt="<?= htmlspecialchars(
-                                                    $movie['Title'],
-                                                    ENT_QUOTES,
-                                                    'UTF-8'
-                                                ) ?>"
+                                        src="<?= htmlspecialchars($movie['Poster']) ?>"
                                         class="poster"
-                                        loading="lazy">
+                                        alt="Movie Poster">
 
                                 <?php else: ?>
 
                                     <div class="poster-placeholder">
-                                        No Poster Available
+                                        No Poster
                                     </div>
 
                                 <?php endif; ?>
@@ -304,43 +325,33 @@ if (empty($apiKey)) {
 
                             <div class="movie-info">
 
-                                <h3 class="movie-title mb-2">
-                                    <?= htmlspecialchars(
-                                        $movie['Title'],
-                                        ENT_QUOTES,
-                                        'UTF-8'
-                                    ) ?>
-                                </h3>
+                                <h5 class="movie-title">
+                                    <?= htmlspecialchars($movie['Title']) ?>
+                                </h5>
 
-                                <div class="d-flex justify-content-between align-items-center">
+                                <div class="d-flex justify-content-between">
 
                                     <span class="movie-year">
-                                        <?= htmlspecialchars(
-                                            $movie['Year'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
+                                        <?= htmlspecialchars($movie['Year']) ?>
                                     </span>
 
                                     <span class="badge movie-type">
-                                        <?= htmlspecialchars(
-                                            $movie['Type'],
-                                            ENT_QUOTES,
-                                            'UTF-8'
-                                        ) ?>
+                                        <?= htmlspecialchars($movie['Type']) ?>
                                     </span>
 
                                 </div>
 
                             </div>
 
-                        </article>
+                        </div>
 
                     </div>
 
                 <?php endforeach; ?>
 
             </div>
+
+            <?php include __DIR__ . '/features/pagination.php'; ?>
 
         <?php endif; ?>
 
