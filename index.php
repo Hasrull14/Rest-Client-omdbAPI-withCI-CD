@@ -1,3 +1,4 @@
+
 <?php
 
 // defult 
@@ -84,17 +85,34 @@ $error = ($data['Response'] ?? 'False') === 'False'
     ? ($data['Error'] ?? 'Data tidak ditemukan')
     : null;
 
+// Menyiapkan data untuk ditampilkan
+$movies = $data['Search'] ?? [];
+
+$error = null;
+
+if (empty($apiKey)) {
+    $error = 'API Key OMDb belum dikonfigurasi.';
+} elseif (($data['Response'] ?? 'False') !== 'True') {
+    $error = $data['Error'] ?? 'Data film tidak ditemukan.';
+}
 
 ?>
+
 
 <!DOCTYPE html>
 <html lang="id">
 
 <head>
+    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Movie Explorer | OMDb</title>
+
+    <link
+        rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+>
 
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
@@ -263,6 +281,7 @@ $error = ($data['Response'] ?? 'False') === 'False'
     </header>
 
     <main class="container pb-5">
+    <?php include __DIR__ . '/features/search.php'; ?>
 
         <div class="row align-items-end mb-4">
 
