@@ -6,6 +6,8 @@ $baseUrl = $config['base_url'];
 
 $movies = [];
 $error = null;
+$page = min(100, max(1, (int) ($_GET['page'] ?? 1)));
+$totalPages = 0;
 
 // Default collection untuk tampilan awal
 $defaultQuery = 'batman';
@@ -16,6 +18,7 @@ if (empty($apiKey)) {
     $url = $baseUrl . '?' . http_build_query([
         'apikey' => $apiKey,
         's' => $defaultQuery,
+        'page' => $page,
     ]);
 
     $ch = curl_init();
@@ -44,13 +47,12 @@ if (empty($apiKey)) {
             $error = 'Response OMDb bukan JSON yang valid.';
         } elseif (($data['Response'] ?? 'False') === 'True') {
             $movies = $data['Search'] ?? [];
+            $totalPages = min(100, (int) ceil(((int) ($data['totalResults'] ?? 0)) / 10));
         } else {
             $error = $data['Error'] ?? 'Data film tidak ditemukan.';
         }
     }
 }
-
-
 
 ?>
 
@@ -341,6 +343,8 @@ if (empty($apiKey)) {
                 <?php endforeach; ?>
 
             </div>
+
+            <?php include __DIR__ . '/features/pagination.php'; ?>
 
         <?php endif; ?>
 
