@@ -5,12 +5,10 @@
 // 2. Hitung $totalPages = min(100, (int) ceil(((int) ($data['totalResults'] ?? 0)) / 10));
 // 3. Panggil include __DIR__ . '/features/pagination.php'; di bawah daftar film
 
-/** @var int $page */
-/** @var int $totalPages */
-
-if ($totalPages <= 1) {
-    return;
-}
+$totalPages = min(
+    100,
+    (int) ceil($totalResults / 10)
+);
 
 // Hitung rentang 4 halaman (contoh: page 7 -> tampil 6, 7, 8, 9)
 $startPage = max(1, $page - 1);
